@@ -288,12 +288,28 @@ function pageSetup() {
 }
 
 // ================= NEW =================
+// Course dropdown: the courses you already have (one per name, capitals ignored). You can still type a new one.
+function courseNames(list) {
+  const seen = new Map();
+  (list || []).slice().sort((x, y) => String(x.createdAt) < String(y.createdAt) ? -1 : 1).forEach((a) => {
+    const c = String(a.course || '').replace(/\s+/g, ' ').trim();
+    const k = c.normalize('NFKC').toLowerCase().replace(/[\s\-_.,:;'"()\[\]{}\/\\&+|·・]+/g, '');
+    if (k && !seen.has(k)) seen.set(k, c);
+  });
+  return [...seen.values()];
+}
+async function fillCourses() {
+  const put = (list) => { const dl = document.getElementById('courseList'); if (dl) dl.innerHTML = courseNames(list).map((c) => '<option value="' + esc(c) + '">').join(''); };
+  put(memoGet('list'));
+  try { const list = await api('listAssignments'); memoSet('list', list); put(list); } catch (e) { /* offline: keep cached names */ }
+}
 function pageNew() {
   setHeader('New assignment');
   const d = new Date(Date.now() + 3 * 86400000); d.setHours(23, 59, 0, 0);
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  setTimeout(fillCourses, 0);
   app.innerHTML = `<form class="card" id="f">
-   <div class="row"><div><label>Course (optional)</label><input name="course" placeholder="auto dari screenshot"></div>
+   <div class="row"><div><label>Course (optional)</label><input name="course" list="courseList" autocomplete="off" placeholder="pilih / auto dari screenshot"><datalist id="courseList"></datalist></div>
    <div><label>Title (optional)</label><input name="title" placeholder="auto"></div></div>
    <label>Deadline</label><input name="deadline" type="datetime-local" value="${local}">
    <label>Instructions (optional)</label><textarea name="instructions" placeholder="Boleh kosong kalau sudah ada screenshot TronClass. Tambahkan pesan dosen yang tidak ada di screenshot…"></textarea>
