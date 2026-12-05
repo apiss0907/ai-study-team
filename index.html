@@ -143,6 +143,21 @@ async function api(action, body = {}) {
   return j.data;
 }
 
+// Instant pages: Apps Script needs 2–4 s per request, so every page first shows the
+// last data saved on this device, then refreshes quietly and only redraws if it changed.
+const MEMO = {};
+function memoGet(k) {
+  if (k in MEMO) return MEMO[k];
+  try { const v = localStorage.getItem('c:' + k); if (v) return (MEMO[k] = JSON.parse(v)); } catch (e) { /* ignore */ }
+  return null;
+}
+function memoSet(k, d) {
+  MEMO[k] = d;
+  try { localStorage.setItem('c:' + k, JSON.stringify(d)); }
+  catch (e) { try { Object.keys(localStorage).filter((x) => x.startsWith('c:f:')).forEach((x) => localStorage.removeItem(x)); } catch (e2) { /* ignore */ } }
+}
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+
 // ================= helpers =================
 const STATUS = { queued: '⏳ Queued', working: '⚙️ Working', waiting_laptop: '💻 Waiting for laptop', needs_answer: '❓ Needs my answer', done: '✅ Done', failed: '❌ Failed',
   pending: 'pending', running: 'running', skipped: 'skipped', needs_login: '🔐 needs login' };
@@ -206,6 +221,10 @@ async function route() {
   if (h.startsWith('#setup=')) return importSetup(h.slice(7));
   if (!LS.api || !LS.token || h === '#/setup') return pageSetup();
   $('#nav').hidden = false;
+  if (!route.prefetched) {   // warm the Settings page in the background once per app start
+    route.prefetched = true;
+    setTimeout(() => api('getSettings').then((d) => memoSet('settings', d)).catch(() => {}), 2500);
+  }
   if (h.startsWith('#/new')) return pageNew();
   if (h.startsWith('#/a/')) return pageDetail(h.slice(4));
   if (h.startsWith('#/settings')) return pageSettings();
@@ -294,9 +313,18 @@ async function shrinkImage(file) {
 // ================= LIST =================
 async function pageList() {
   setHeader('My assignments');
-  if (!app.querySelector('.item')) loading();
+  const h0 = location.hash, c = memoGet('list');
+  if (c) renderList(c); else if (!app.querySelector('.item')) loading();
   let list;
-  try { list = await api('listAssignments'); } catch (e) { return errorBox(e); }
+  try { list = await api('listAssignments'); } catch (e) { if (c) return toast('⚠️ ' + e.message, 3500); return errorBox(e); }
+  memoSet('list', list);
+  if (location.hash !== h0) return;
+  if (!c || !same(c, list) || !app.querySelector('.item, .empty')) renderList(list);
+  // one timer at a time (clearing the old one stops refreshes from piling up)
+  clearTimeout(pollTimer);
+  if (list.some((a) => ACTIVE.includes(a.status))) pollTimer = setTimeout(() => { if (location.hash.startsWith('#/list') || !location.hash) pageList(); }, 15000);
+}
+function renderList(list) {
   if (!list.length) { app.innerHTML = '<div class="empty">📭<br>No assignments yet.<br><br><a class="btn" href="#/new">✏️ New assignment</a></div>'; return; }
   const active = list.filter((a) => ACTIVE.includes(a.status)).length;
   app.innerHTML = `<p class="small muted">${list.length} assignment(s) · ${active} active</p>` + list.map((a) => `
@@ -304,16 +332,27 @@ async function pageList() {
    <div class="small muted">${esc(a.course || '')}</div></div>${badge(a.status)}</div>
    <div class="small" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px">
    <span>${due(a.deadline)}</span><span class="muted">${[a.qcScore ? 'QC ' + esc(a.qcScore) + '/10' : '', a.current && ACTIVE.includes(a.status) ? (ICON[a.current.role] || '') + ' ' + esc(KIND[a.current.kind] ? KIND[a.current.kind].replace(/ v$/, '') : a.current.kind) : ''].filter(Boolean).join(' · ')}</span></div></a>`).join('');
-  if (active) pollTimer = setInterval(() => { if (location.hash.startsWith('#/list') || !location.hash) pageList(); }, 15000);
 }
 
 // ================= DETAIL =================
 let detailCache = { id: null, tab: 'final', texts: {} };
 async function pageDetail(id) {
   setHeader('Assignment', '#/list');
-  if (detailCache.id !== id) { detailCache = { id, tab: 'final', texts: {} }; loading(); }
+  const h0 = location.hash, c = memoGet('a:' + id);
+  if (detailCache.id !== id || !app.querySelector('.step')) {   // coming from another page
+    if (detailCache.id !== id) detailCache = { id, tab: 'final', texts: {} };
+    if (c) { detailCache.sig = JSON.stringify(c); renderDetail(id, c, true); } else loading();
+  }
   let d;
-  try { d = await api('getAssignment', { id }); } catch (e) { return errorBox(e); }
+  try { d = await api('getAssignment', { id }); } catch (e) { if (c) return toast('⚠️ ' + e.message, 3500); return errorBox(e); }
+  memoSet('a:' + id, d);
+  if (location.hash !== h0) return;
+  const sig = JSON.stringify(d);
+  if (sig === detailCache.sig && app.querySelector('.card')) { if (ACTIVE.includes(d.assignment.status)) schedulePoll(id); return; }
+  detailCache.sig = sig;
+  renderDetail(id, d, false);
+}
+function renderDetail(id, d, fromCache) {
   const a = d.assignment, steps = d.steps, outs = Object.fromEntries(d.outputs.map((o) => [o.name, o.id]));
   setHeader(a.title || 'Assignment', '#/list');
   if (outs['tulis_tangan.md'] && !detailCache.hwShown) { detailCache.hwShown = true; detailCache.tab = 'hw'; }
@@ -359,7 +398,7 @@ async function pageDetail(id) {
   app.querySelectorAll('details summary').forEach((x) => { if (openDetails.includes(x.textContent)) x.parentElement.open = true; });
   detailCache.status = a.status;
   bindDetail(a, outs, steps);
-  if (ACTIVE.includes(a.status)) schedulePoll(id);
+  if (!fromCache && ACTIVE.includes(a.status)) schedulePoll(id);
 }
 
 /** Refresh every 5 s — but never while you are typing (it would wipe your text). */
@@ -419,9 +458,20 @@ async function showDoc(id, outs) {
   const fid = map[detailCache.tab];
   const el = $('#doc');
   if (!fid) { el.innerHTML = '<p class="muted small">Not ready yet.</p>'; return; }
+  const tab = detailCache.tab;
+  const paint = (f) => { if (detailCache.tab === tab && $('#doc') === el) paintDoc(el, f); };
+  const k = 'f:' + fid, cf = memoGet(k);
+  if (cf) paint(cf);
+  if (cf && !ACTIVE.includes(detailCache.status)) return;   // finished work never changes
   try {
-    const settled = !ACTIVE.includes(detailCache.status);   // finished work never changes → cache it
-    const f = settled ? await getFileCached(id, fid) : await api('getFile', { id, fileId: fid });
+    const f = await api('getFile', { id, fileId: fid });
+    memoSet(k, f);
+    if (!cf || !same(cf, f)) paint(f);
+  } catch (e) { if (!cf) el.innerHTML = '<p class="muted">⚠️ ' + esc(e.message) + '</p>'; }
+}
+
+function paintDoc(el, f) {
+  try {
     if (detailCache.tab === 'plan') {
       const p = JSON.parse(f.text);
       el.innerHTML = `<p>${esc(p.summary)}</p><h3>Requirements</h3><ul>${p.requirements.map((r) => `<li><b>${esc(r.id)}</b> ${esc(r.text)}</li>`).join('')}</ul>` +
@@ -446,10 +496,22 @@ async function download(id, fileId) {
 
 // ================= SETTINGS =================
 let S = null;
+let settingsTouched = false;
 async function pageSettings() {
   setHeader('Settings');
-  loading();
-  try { S = await api('getSettings'); } catch (e) { return errorBox(e); }
+  const h0 = location.hash, c = memoGet('settings');
+  settingsTouched = false;
+  if (c) { S = c; renderSettings(); } else loading();
+  let fresh;
+  try { fresh = await api('getSettings'); } catch (e) { if (c) return toast('⚠️ ' + e.message, 3500); return errorBox(e); }
+  memoSet('settings', fresh);
+  if (location.hash !== h0) return;
+  if (c && same(c, fresh)) return;
+  S = fresh;
+  if (c && settingsTouched) return toast('Settings diperbarui di server — buka ulang halaman untuk melihatnya', 3500);
+  renderSettings();
+}
+function renderSettings() {
   const st = S.settings;
   if (!st['app.url']) st['app.url'] = location.origin + location.pathname;
   const w = S.worker;
@@ -498,6 +560,9 @@ function readChain(box) { return [...box.querySelectorAll('.chain li')].map((li)
 function renderChain(box, list) { box.querySelector('.chain').innerHTML = list.map((m, i) => chainItem(m, i, list.length)).join(''); }
 
 function bindSettings() {
+  const touch = () => { settingsTouched = true; };
+  app.addEventListener('input', touch, { once: true });
+  app.querySelectorAll('.chain, details').forEach((x) => x.addEventListener('click', touch));
   app.querySelectorAll('[data-role]').forEach((box) => {
     box.querySelector('.chain').onclick = (e) => {
       const li = e.target.closest('li'); if (!li || e.target.tagName !== 'BUTTON') return;
@@ -524,12 +589,12 @@ function bindSettings() {
   $('#saveRoles').onclick = async () => {
     const chains = {}, prompts = {};
     app.querySelectorAll('[data-role]').forEach((box) => { chains[box.dataset.role] = readChain(box); prompts[box.dataset.role] = box.querySelector('[data-prompt]').value; });
-    try { S = await api('saveSettings', { chains, prompts }); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
+    try { S = await api('saveSettings', { chains, prompts }); memoSet('settings', S); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
   };
   const saveOpts = async () => {
     const settings = {};
     app.querySelectorAll('[data-set]').forEach((el) => { settings[el.dataset.set] = el.type === 'checkbox' ? String(el.checked) : el.value.trim(); });
-    try { await api('saveSettings', { settings }); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
+    try { S = await api('saveSettings', { settings }); memoSet('settings', S); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
   };
   $('#saveOpts').onclick = saveOpts;
   app.querySelectorAll('[data-key]').forEach((b) => (b.onclick = async (e) => {
