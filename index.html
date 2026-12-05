@@ -233,11 +233,11 @@ function pageNew() {
   const d = new Date(Date.now() + 3 * 86400000); d.setHours(23, 59, 0, 0);
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   app.innerHTML = `<form class="card" id="f">
-   <div class="row"><div><label>Course</label><input name="course" required placeholder="e.g. EE2102 Circuits"></div>
+   <div class="row"><div><label>Course (optional)</label><input name="course" placeholder="auto dari screenshot"></div>
    <div><label>Title (optional)</label><input name="title" placeholder="auto"></div></div>
    <label>Deadline</label><input name="deadline" type="datetime-local" value="${local}">
-   <label>Instructions</label><textarea name="instructions" placeholder="Paste the assignment text, rubric, word count, anything the lecturer said…"></textarea>
-   <label>Files (PDF, DOCX, PPTX, photos of slides / handwritten problems)</label>
+   <label>Instructions (optional)</label><textarea name="instructions" placeholder="Boleh kosong kalau sudah ada screenshot TronClass. Tambahkan pesan dosen yang tidak ada di screenshot…"></textarea>
+   <label>Files: screenshot TronClass, PDF, DOCX, PPTX, foto soal</label>
    <input type="file" id="files" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.csv,.txt,.md,image/*">
    <div class="files" id="flist"></div>
    <div class="row"><div><label>Language</label><select name="language"><option value="auto">Auto-detect</option><option value="en">English</option><option value="zh">Chinese 中文</option><option value="id">Indonesian</option></select></div>
