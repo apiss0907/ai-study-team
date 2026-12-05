@@ -426,7 +426,7 @@ async function showDoc(id, outs) {
       const p = JSON.parse(f.text);
       el.innerHTML = `<p>${esc(p.summary)}</p><h3>Requirements</h3><ul>${p.requirements.map((r) => `<li><b>${esc(r.id)}</b> ${esc(r.text)}</li>`).join('')}</ul>` +
         `<div class="kv"><b>Type</b><span>${esc(p.taskType)}</span><b>Words</b><span>${p.wordCount ? esc((p.wordCount.min || 0) + '–' + (p.wordCount.max || '∞')) : '—'}</span><b>Format</b><span>${esc(p.format || '—')}</span><b>Tulis tangan</b><span>${p.handwritten ? '✍️ ya' : 'tidak'}</span></div>` +
-        `<h3>Subtasks</h3><ul>${p.subtasks.map((s) => `<li>${s.type === 'browser' ? '🌐' : '•'} <b>${esc(s.title)}</b> <span class="muted">(${esc(s.type)})</span></li>`).join('')}</ul>`;
+        (p.assumptions && p.assumptions.length ? `<h3>Asumsi Director</h3><ul>${p.assumptions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="tiny muted">Tidak sesuai? Pakai “Revise with my feedback”.</p>` : '') + `<h3>Subtasks</h3><ul>${p.subtasks.map((s) => `<li>${s.type === 'browser' ? '🌐' : '•'} <b>${esc(s.title)}</b> <span class="muted">(${esc(s.type)})</span></li>`).join('')}</ul>`;
     } else if (detailCache.tab === 'hw') {
       el.innerHTML = '<p class="small muted">Salin persis ke kertas. ▶ = jawaban akhir (beri kotak). [GAMBAR] = bagian yang kamu gambar sendiri.</p><div class="paper">' + esc(f.text).replace(/^(▶.*)$/gm, '<b class="ans">$1</b>').replace(/^(\[GAMBAR.*|\[DRAW.*|\[图.*)$/gm, '<i class="drw">$1</i>') + '</div><div class="btns"><button class="btn sm ghost" id="copyHw">📋 Salin teks</button></div>';
       const cb = $('#copyHw'); if (cb) cb.onclick = () => navigator.clipboard.writeText(f.text).then(() => toast('Disalin'));
