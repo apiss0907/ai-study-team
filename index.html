@@ -103,6 +103,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2px s
 .filebtn:active{transform:scale(.97)}.sr-file:focus-visible+.files,.filebtn:focus-within{outline:3px solid #FFC21A}
 .files .fx{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;width:32px;height:32px;margin-left:8px;font-weight:800;cursor:pointer}
 .files div{align-items:center;gap:8px}.files div>span:first-child{overflow-wrap:anywhere}.files div>span:last-child{white-space:nowrap}
+.md .mdisp{display:block;overflow-x:auto;overflow-y:hidden;margin:10px 0;padding:4px 0;text-align:center}.md .katex{font-size:1.08em}.md .math:not(.mdisp){white-space:nowrap}
 .hwchk{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--text);font-size:15px;font-weight:800}.hwchk input{width:22px;height:22px;min-height:0;accent-color:#C8261A;flex:none}
 .paper{white-space:pre-wrap;overflow-wrap:anywhere;background:#FFFEF8 repeating-linear-gradient(transparent 0 29px,#BFD3EA 29px 30px);border:2px solid #2B1B12;border-left:6px double #E8A0A0;border-radius:12px;padding:6px 14px 10px 18px;font:500 16px/30px "Rubik",system-ui,sans-serif;color:#1F2A44;margin:8px 0}
 .paper .ans{display:inline-block;font-weight:800;color:#2B1B12;background:#FFC21A;border:2px solid #2B1B12;border-radius:6px;padding:0 6px;line-height:24px}
@@ -179,8 +180,37 @@ function ago(ts) { if (!ts) return 'never'; const s = (Date.now() - ts) / 1000; 
 function dur(a, b) { if (!a || !b) return ''; const s = (new Date(b) - new Date(a)) / 1000; return s < 60 ? Math.round(s) + 's' : Math.round(s / 60) + ' min'; }
 
 /** Minimal, safe Markdown → HTML (escapes everything first). */
+// Math: $…$, $$…$$, \(…\), \[…\] are taken out before Markdown (so _ and * inside formulas
+// stay intact) and drawn with KaTeX: fractions top/bottom, powers as small raised numbers.
+const MATH = [];
+function protectMath(s) {
+  const keep = (tex, display) => { MATH.push({ tex, display }); return '§§M' + (MATH.length - 1) + '§§'; };
+  return s.replace(/\$\$([\s\S]+?)\$\$/g, (m, t) => keep(t, true)).replace(/\\\[([\s\S]+?)\\\]/g, (m, t) => keep(t, true))
+    .replace(/\\\(([\s\S]+?)\\\)/g, (m, t) => keep(t, false)).replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (m, t) => keep(t, false));
+}
+function restoreMath(html) {
+  return html.replace(/§§M(\d+)§§/g, (m, n) => { const x = MATH[+n]; return x ? `<span class="math${x.display ? ' mdisp' : ''}" data-tex="${esc(x.tex)}">${esc(x.tex)}</span>` : m; });
+}
+let katexLoad = null;
+function loadKatex() {
+  if (window.katex) return Promise.resolve();
+  if (!katexLoad) katexLoad = new Promise((ok, bad) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'; js.onload = ok; js.onerror = bad; document.head.appendChild(js);
+  });
+  return katexLoad;
+}
+function renderMath(el) {
+  const spans = el.querySelectorAll('.math[data-tex]');
+  if (!spans.length) return;
+  loadKatex().then(() => spans.forEach((s) => {
+    try { window.katex.render(s.dataset.tex, s, { displayMode: s.classList.contains('mdisp'), throwOnError: false, strict: false }); s.removeAttribute('data-tex'); } catch (e) { /* keep the raw formula */ }
+  })).catch(() => { katexLoad = null; });   // offline: the raw formula stays visible
+}
+
 function md(src) {
-  const lines = String(src || '').replace(/\r/g, '').split('\n'); const out = []; let i = 0, list = null;
+  MATH.length = 0;
+  const lines = protectMath(String(src || '').replace(/\r/g, '')).split('\n'); const out = []; let i = 0, list = null;
   const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
@@ -195,7 +225,13 @@ function md(src) {
     let m;
     if ((m = l.match(/^(#{1,6})\s+(.*)/))) { close(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
     const ul = l.match(/^\s*[-*+]\s+(.*)/), ol = l.match(/^\s*\d+[.)]\s+(.*)/);
-    if (ul || ol) { const k = ul ? 'ul' : 'ol'; if (list !== k) { close(); out.push(`<${k}>`); list = k; } out.push('<li>' + inline((ul || ol)[1]) + '</li>'); i++; continue; }
+    if (ul || ol) {
+      const k = ul ? 'ul' : 'ol';
+      if (list !== k) { close(); out.push(ol ? `<ol start="${parseInt(l, 10) || 1}">` : '<ul>'); list = k; }
+      out.push('<li>' + inline((ul || ol)[1]) + '</li>'); i++; continue;
+    }
+    // a blank line between list items keeps the same list (so numbering continues 1, 2, 3 …)
+    if (!l.trim() && list) { let j = i + 1; while (j < lines.length && !lines[j].trim()) j++; const nx = lines[j] || ''; if ((list === 'ol' && /^\s*\d+[.)]\s/.test(nx)) || (list === 'ul' && /^\s*[-*+]\s/.test(nx))) { i = j; continue; } }
     close();
     if (/^\s*>/.test(l)) { out.push('<blockquote>' + inline(l.replace(/^\s*>\s?/, '')) + '</blockquote>'); i++; continue; }
     if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
@@ -204,7 +240,7 @@ function md(src) {
     while (i < lines.length && lines[i].trim() && !/^(#|```|\s*[-*+]\s|\s*\d+[.)]\s|\s*\||\s*>)/.test(lines[i])) p.push(lines[i++]);
     out.push('<p>' + inline(p.join(' ')) + '</p>');
   }
-  close(); return out.join('\n');
+  close(); return restoreMath(out.join('\n'));
 }
 
 function setHeader(title, back) {
@@ -480,7 +516,7 @@ function paintDoc(el, f) {
     } else if (detailCache.tab === 'hw') {
       el.innerHTML = '<p class="small muted">Salin persis ke kertas. ▶ = jawaban akhir (beri kotak). [GAMBAR] = bagian yang kamu gambar sendiri.</p><div class="paper">' + esc(f.text).replace(/^(▶.*)$/gm, '<b class="ans">$1</b>').replace(/^(\[GAMBAR.*|\[DRAW.*|\[图.*)$/gm, '<i class="drw">$1</i>') + '</div><div class="btns"><button class="btn sm ghost" id="copyHw">📋 Salin teks</button></div>';
       const cb = $('#copyHw'); if (cb) cb.onclick = () => navigator.clipboard.writeText(f.text).then(() => toast('Disalin'));
-    } else el.innerHTML = md(f.text);
+    } else { el.innerHTML = md(f.text); renderMath(el); }
   } catch (e) { el.innerHTML = '<p class="muted">⚠️ ' + esc(e.message) + '</p>'; }
 }
 
