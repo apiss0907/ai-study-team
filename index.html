@@ -98,6 +98,11 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2px s
 .files div{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:2px dashed var(--soft)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px}.kv b{color:var(--muted);font-weight:800}
 .spin{display:inline-block;width:14px;height:14px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.filebtn{display:flex;align-items:center;justify-content:center;min-height:52px;border:2.5px dashed var(--line);border-radius:14px;background:var(--bg);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;margin:0;transition:transform .2s var(--bounce)}
+.filebtn:active{transform:scale(.97)}.sr-file:focus-visible+.files,.filebtn:focus-within{outline:3px solid #FFC21A}
+.files .fx{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;width:32px;height:32px;margin-left:8px;font-weight:800;cursor:pointer}
+.files div{align-items:center;gap:8px}.files div>span:first-child{overflow-wrap:anywhere}.files div>span:last-child{white-space:nowrap}
 .hwchk{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--text);font-size:15px;font-weight:800}.hwchk input{width:22px;height:22px;min-height:0;accent-color:#C8261A;flex:none}
 .paper{white-space:pre-wrap;overflow-wrap:anywhere;background:#FFFEF8 repeating-linear-gradient(transparent 0 29px,#BFD3EA 29px 30px);border:2px solid #2B1B12;border-left:6px double #E8A0A0;border-radius:12px;padding:6px 14px 10px 18px;font:500 16px/30px "Rubik",system-ui,sans-serif;color:#1F2A44;margin:8px 0}
 .paper .ans{display:inline-block;font-weight:800;color:#2B1B12;background:#FFC21A;border:2px solid #2B1B12;border-radius:6px;padding:0 6px;line-height:24px}
@@ -238,7 +243,8 @@ function pageNew() {
    <label>Deadline</label><input name="deadline" type="datetime-local" value="${local}">
    <label>Instructions (optional)</label><textarea name="instructions" placeholder="Boleh kosong kalau sudah ada screenshot TronClass. Tambahkan pesan dosen yang tidak ada di screenshot…"></textarea>
    <label>Files: screenshot TronClass, PDF, DOCX, PPTX, foto soal</label>
-   <input type="file" id="files" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.csv,.txt,.md,image/*">
+   <label class="filebtn" for="files">📎 Pilih screenshot / file</label>
+   <input type="file" id="files" class="sr-file" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.csv,.txt,.md,image/*">
    <div class="files" id="flist"></div>
    <div class="row"><div><label>Language</label><select name="language"><option value="auto">Auto-detect</option><option value="en">English</option><option value="zh">Chinese 中文</option><option value="id">Indonesian</option></select></div>
    <div><label>Output type</label><select name="outputType"><option value="auto">Let the Director decide</option><option value="essay">Essay</option><option value="report">Report</option><option value="problem_set">Problem set</option><option value="code">Code</option><option value="lab_report">Lab report</option><option value="presentation_outline">Presentation outline</option></select></div></div>
@@ -246,12 +252,17 @@ function pageNew() {
    <button class="btn block" id="send">🚀 Send to the study team</button>
    <p class="tiny muted">Photos are shrunk before upload. Max 25 MB in total.</p></form>`;
   const files = [];
-  const showFiles = () => { $('#flist').innerHTML = files.map((f, i) => `<div><span>📎 ${esc(f.name)}</span><span>${(f.size / 1024 / 1024).toFixed(2)} MB <a href="#" data-x="${i}">✕</a></span></div>`).join(''); };
+  const showFiles = () => {
+    $('#flist').innerHTML = (files.length ? `<p class="small" style="margin:8px 0 2px;font-weight:800">✅ ${files.length} file siap dikirim</p>` : '<p class="tiny muted" style="margin:6px 0 0">Belum ada file. Boleh pilih beberapa sekaligus.</p>') +
+      files.map((f, i) => `<div><span>📎 ${esc(f.name)}</span><span>${(f.size / 1024 / 1024).toFixed(2)} MB <button type="button" class="fx" data-x="${i}" aria-label="Hapus ${esc(f.name)}">✕</button></span></div>`).join('');
+    $('.filebtn').textContent = files.length ? '➕ Tambah screenshot / file' : '📎 Pilih screenshot / file';
+  };
+  showFiles();
   $('#files').onchange = async (e) => {
     for (const f of e.target.files) files.push(/^image\//.test(f.type) ? await shrinkImage(f) : f);
     e.target.value = ''; showFiles();
   };
-  $('#flist').onclick = (e) => { if (e.target.dataset.x) { e.preventDefault(); files.splice(+e.target.dataset.x, 1); showFiles(); } };
+  $('#flist').onclick = (e) => { if (e.target.dataset.x !== undefined) { e.preventDefault(); files.splice(+e.target.dataset.x, 1); showFiles(); } };
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
