@@ -59,7 +59,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #FFC21A;outline-offset
 .badge{flex:none;align-self:flex-start;display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:2px solid #2B1B12;transform:rotate(-2deg)}
 .s-queued,.s-pending,.s-skipped{background:var(--soft);color:var(--text)}
 .s-working,.s-running{background:var(--infobg);color:var(--info)}
-.s-waiting_laptop,.s-needs_answer,.s-needs_login{background:var(--warnbg);color:var(--warn)}
+.s-waiting_laptop,.s-waiting_quota,.s-needs_answer,.s-needs_login{background:var(--warnbg);color:var(--warn)}
 .s-done{background:var(--okbg);color:var(--ok)}.s-failed{background:var(--badbg);color:var(--bad)}
 .muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 .item{display:block;color:inherit;text-decoration:none;transition:transform .2s var(--bounce)}.item:active{transform:scale(.98) rotate(-.5deg)}
@@ -160,12 +160,12 @@ function memoSet(k, d) {
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
 // ================= helpers =================
-const STATUS = { queued: '⏳ Queued', working: '⚙️ Working', waiting_laptop: '💻 Waiting for laptop', needs_answer: '❓ Needs my answer', done: '✅ Done', failed: '❌ Failed',
+const STATUS = { queued: '⏳ Queued', working: '⚙️ Working', waiting_laptop: '💻 Waiting for laptop', waiting_quota: '⏸️ Menunggu token', needs_answer: '❓ Needs my answer', done: '✅ Done', failed: '❌ Failed',
   pending: 'pending', running: 'running', skipped: 'skipped', needs_login: '🔐 needs login' };
 const ICON = { reader: '📄', director: '🎬', researcher: '🔎', writer: '✍️', verifier: '🧮', qc: '🧐', tutor: '🎓', chrome: '🌐', '-': '📦' };
 const KIND = { ingest: 'Read the files', director: 'Director: plan', browser: 'Browser step (laptop)', research: 'Researcher', write: 'Writer: draft v', verify: 'Verifier: check numbers v',
   qc: 'QC review v', tutor: 'Tutor: study notes', export: 'Export final files', notify: 'LINE notification' };
-const ACTIVE = ['queued', 'working', 'waiting_laptop', 'needs_answer'];
+const ACTIVE = ['queued', 'working', 'waiting_laptop', 'waiting_quota', 'needs_answer'];
 const badge = (s) => `<span class="badge s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
 
 function due(deadline) {
@@ -402,6 +402,11 @@ function renderDetail(id, d, fromCache) {
   if (a.status === 'needs_answer') h += `<div class="card"><h2>❓ The Director needs your answer</h2><ol>${(a.questions || []).map((q) => '<li>' + esc(q) + '</li>').join('')}</ol>
      <textarea id="ans" placeholder="Answer all questions here…"></textarea><button class="btn block" id="sendAns">Answer questions</button>
      <p class="tiny muted">You can also just reply to the LINE message.</p></div>`;
+  const qStep = steps.find((s) => s.status === 'pending' && s.waitQuota);
+  if (a.status === 'waiting_quota' || qStep) {
+    const at = qStep && qStep.retryAt ? new Date(qStep.retryAt) : null;
+    h += `<div class="banner warn">⏸️ <b>Menunggu token.</b> Kuota gratis semua AI untuk langkah “${esc(qStep ? (KIND[qStep.kind] || qStep.kind) : '')}” sedang habis. Tugas lanjut sendiri${at ? ' sekitar jam <b>' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</b>' : ''} — tidak perlu ditekan apa-apa.</div>`;
+  }
   if (a.status === 'failed') h += `<div class="banner bad">❌ ${esc(a.error)}</div><div class="btns"><button class="btn" id="retry">🔁 Retry failed step</button></div>`;
   const openB = browser.filter((s) => !['done', 'skipped'].includes(s.status));
   if (openB.length) h += `<div class="card"><h2>🌐 Browser steps ${d.workerOnline ? '<span class="tiny"><span class="dot on-dot"></span>laptop online</span>' : '<span class="tiny"><span class="dot off-dot"></span>laptop offline</span>'}</h2>` +
@@ -462,7 +467,7 @@ function stepHtml(s) {
     if (other.length) extra += `<div class="btns">${other.map((f) => `<button class="btn sm ghost" data-dl="${esc(f.id)}">⬇️ ${esc(f.name)}</button>`).join('')}</div>`;
   }
   if (s.tried) extra += `<details><summary>Models tried</summary><pre class="mono">${esc(s.tried)}</pre></details>`;
-  if (s.error && s.status !== 'done') extra += `<div class="tiny" style="color:var(--bad)">${esc(s.error.split('\n')[0].slice(0, 220))}</div>`;
+  if (s.error && s.status !== 'done') extra += `<div class="tiny" style="color:var(${s.waitQuota ? '--warn' : '--bad'})">${esc(s.error.split('\n')[0].slice(0, 220))}</div>`;
   return `<div class="step ${s.status === 'running' ? 'running' : ''}"><div class="ic">${ICON[s.role] || '•'}</div><div class="b">
    <div class="h"><span class="name">${esc(name)}</span>${badge(s.status)}</div>
    ${s.model ? `<span class="model">${esc(s.model)}</span>` : ''} <span class="tiny muted">${esc(dur(s.startedAt, s.endedAt))}${s.tokens ? ' · ' + esc(s.tokens) + ' tok' : ''}${Number(s.attempts) ? ' · attempt ' + (Number(s.attempts) + 1) : ''}</span>
