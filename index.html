@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF1DA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E130C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Team">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>AI Study Team</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Rubik:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF1DA;--dots:#F2D9AE;--card:#FFFBF2;--text:#2B1B12;--muted:#6B4A36;--line:#2B1B12;--soft:#F2D9AE;
+ --brand:#C8261A;--brand-d:#2B1B12;--onbrand:#FFFBF2;--brand2:#FFE3B0;--link:#C8261A;--soon:#C8261A;
+ --ok:#FFFBF2;--okbg:#17744B;--warn:#2B1B12;--warnbg:#FFC21A;--bad:#4A0E08;--badbg:#FF8A7A;--info:#2B1B12;--infobg:#F2D9AE;
+ --r:18px;--bw:2.5px;--bounce:cubic-bezier(.34,1.56,.64,1);--toast:#2B1B12;--toastText:#FFF1DA;
+ --fh:"Bricolage Grotesque","Rubik",system-ui,sans-serif;--fb:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#1E130C;--dots:#2E1D12;--card:#2B1B12;--text:#FFF1DA;--muted:#E3C29E;--line:#5A3B28;--soft:#3D2717;
+ --brand-d:#0E0805;--brand2:#3D2717;--link:#FF6B5A;--soon:#FF8A7A;--warn:#2B1B12;--info:#FFF1DA;--infobg:#3D2717;--toast:#FFF1DA;--toastText:#2B1B12}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.5 var(--fb)}
+body{background-image:radial-gradient(var(--dots) 1.3px,transparent 1.3px);background-size:16px 16px;background-attachment:fixed}
+button,input,select,textarea{font-family:inherit}
+h1,h2,.item .t,.md h1,.md h2{font-family:var(--fh)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:var(--bw) dashed var(--soft)}
+header h1{font-size:25px;font-weight:800;letter-spacing:-.6px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .back{border:var(--bw) solid var(--line);background:var(--card);color:var(--text);font-size:22px;font-weight:800;width:42px;height:42px;border-radius:14px;padding:0;line-height:1;box-shadow:0 4px 0 var(--line)}
+header .back:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+main{padding:8px 14px calc(128px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:480px;margin:0 auto;background:var(--card);border:var(--bw) solid var(--line);border-radius:26px;display:flex;gap:4px;padding:6px;z-index:9;box-shadow:0 6px 0 var(--line);animation:navIn .45s var(--bounce)}
+@keyframes navIn{from{transform:translateY(130%)}}
+nav a{flex:1;text-align:center;padding:6px 0;color:var(--muted);text-decoration:none;font-size:12px;font-weight:800;border-radius:20px;border:2px solid transparent;transition:transform .25s var(--bounce)}
+nav a b{display:block;font-size:22px;line-height:1.2}
+nav a.on{color:#2B1B12;background:#FFC21A;border-color:#2B1B12}nav a:active{transform:scale(.9,.85)}
+.card{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0}
+.card h2{font-size:19px;font-weight:800;margin:0 0 8px;letter-spacing:-.3px}
+.card h3{display:inline-block;font-size:11px;font-weight:800;margin:14px 0 6px;color:var(--onbrand);background:#17744B;border-radius:999px;padding:3px 10px;text-transform:uppercase;letter-spacing:.06em;transform:rotate(-2deg)}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 5px;font-weight:800}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:11px 13px;min-height:44px}
+textarea{min-height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid #FFC21A;outline-offset:1px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:var(--bw) solid var(--line);border-radius:14px;padding:11px 18px;min-height:46px;font:800 15px var(--fb);background:var(--brand);color:var(--onbrand);cursor:pointer;text-decoration:none;box-shadow:0 6px 0 var(--brand-d),inset 0 2px 0 rgba(255,255,255,.3);transition:transform .25s var(--bounce),box-shadow .25s var(--bounce);-webkit-tap-highlight-color:transparent}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(5px) scale(1.03,.94);box-shadow:0 1px 0 var(--brand-d),inset 0 2px 0 rgba(255,255,255,.3);transition-duration:.08s}
+.btn.sec{background:#FFC21A;color:#2B1B12}
+.btn.ghost{background:var(--card);color:var(--text);box-shadow:0 4px 0 var(--line)}.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.btn.danger{background:var(--badbg);color:var(--bad)}
+.btn.sm{padding:6px 13px;min-height:38px;font-size:13px;border-radius:12px;border-width:2px;box-shadow:0 4px 0 var(--brand-d)}
+.btn.sm:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--brand-d)}
+.btn.block{width:100%;margin-top:16px}
+.btn:disabled{opacity:.55;transform:none;box-shadow:none}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.badge{flex:none;align-self:flex-start;display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;border:2px solid #2B1B12;transform:rotate(-2deg)}
+.s-queued,.s-pending,.s-skipped{background:var(--soft);color:var(--text)}
+.s-working,.s-running{background:var(--infobg);color:var(--info)}
+.s-waiting_laptop,.s-needs_answer,.s-needs_login{background:var(--warnbg);color:var(--warn)}
+.s-done{background:var(--okbg);color:var(--ok)}.s-failed{background:var(--badbg);color:var(--bad)}
+.muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.item{display:block;color:inherit;text-decoration:none;transition:transform .2s var(--bounce)}.item:active{transform:scale(.98) rotate(-.5deg)}
+.item .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item .t{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.due{font-weight:800}.due.soon{color:var(--soon)}
+.empty{text-align:center;padding:44px 10px;color:var(--muted);font-weight:800}
+.step{display:flex;gap:12px;padding:12px 0;border-top:2px dashed var(--soft)}.step:first-child{border-top:0}
+.step .ic{width:40px;height:40px;border-radius:14px;background:var(--brand2);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.step .b{flex:1;min-width:0}.step .h{display:flex;justify-content:space-between;gap:6px;align-items:center}.step .name{font-weight:800}
+.model{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:var(--bg);border:2px solid var(--soft);border-radius:8px;padding:1px 7px;margin-top:4px;word-break:break-all}
+details summary{cursor:pointer;color:var(--link);font-size:13px;font-weight:800;margin-top:6px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2px solid var(--soft);border-radius:14px;padding:12px;font-size:12.5px;max-height:320px;overflow:auto}
+.running .ic{animation:pulse 1.2s infinite}@keyframes pulse{50%{transform:scale(.9) rotate(-6deg)}}
+.banner{border-radius:var(--r);border:var(--bw) solid #2B1B12;padding:12px 15px;margin:12px 0;font-size:14px;font-weight:600}
+.banner.warn{background:var(--warnbg);color:var(--warn)}.banner.bad{background:var(--badbg);color:var(--bad)}.banner.ok{background:var(--okbg);color:var(--ok)}.banner.info{background:var(--infobg);color:var(--info)}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:8px 0 12px;padding:2px 2px 8px}
+.tabs button{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 15px;min-height:40px;font:800 13px var(--fb);white-space:nowrap}
+.tabs button.on{background:#FFC21A;color:#2B1B12;border-color:#2B1B12;box-shadow:0 3px 0 #2B1B12}
+.md{font-size:15px;overflow-wrap:anywhere}.md h1{font-size:23px;font-weight:800}.md h2{font-size:19px;font-weight:800;margin-top:18px}.md h3{font-size:16px;font-weight:800}
+.md table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px}.md td,.md th{border:2px solid var(--soft);padding:6px 9px}
+.md code{background:var(--brand2);padding:1px 5px;border-radius:6px;font-size:13px}
+.md mark,.md strong{background:linear-gradient(transparent 55%,#FFC21A88 55%)}
+.md blockquote{border-left:4px solid var(--brand);margin:8px 0;padding:2px 12px;color:var(--muted)}
+.shots{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.shots img{width:140px;height:96px;object-fit:cover;border-radius:12px;border:2px solid var(--line);cursor:zoom-in}
+.score{display:flex;gap:6px;align-items:flex-end;margin-top:8px}.score div{flex:1;text-align:center;font-size:12px;font-weight:800}
+.score i{display:block;background:#FFC21A;border:2px solid #2B1B12;border-radius:8px 8px 3px 3px;margin:0 auto 4px;width:70%}
+.chain{list-style:none;padding:0;margin:6px 0}.chain li{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:2px dashed var(--soft)}.chain li span{flex:1;min-width:0;word-break:break-all}
+.chain li button{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;width:36px;height:36px;font-weight:800}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;border:2px solid #2B1B12}.on-dot{background:#17744B}.off-dot{background:#D9C2A0}
+.prov{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 0;border-top:2px dashed var(--soft)}.prov:first-of-type{border-top:0}.prov b{width:84px;font-weight:800}.prov>span{flex:1 1 160px!important;min-width:0}
+.sheet{position:fixed;inset:0;background:rgba(43,27,18,.55);z-index:20;display:flex;align-items:flex-end}
+.sheet>div{background:var(--card);border:var(--bw) solid var(--line);border-bottom:0;width:100%;max-height:82vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.models button{display:block;width:100%;text-align:left;border:0;border-bottom:2px dashed var(--soft);background:none;color:var(--text);padding:12px 4px;font:13px ui-monospace,Consolas,monospace}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);background:var(--toast);color:var(--toastText);border:2px solid #FFC21A;padding:11px 18px;border-radius:999px;z-index:30;font-size:14px;font-weight:800;max-width:90vw}
+.files div{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:2px dashed var(--soft)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px}.kv b{color:var(--muted);font-weight:800}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><button class="back" id="back" hidden>‹</button><h1 id="title">AI Study Team</h1><span id="hdr"></span></header>
+<main id="app"></main>
+<nav id="nav">
+  <a href="#/new" data-p="new"><b>✏️</b>New</a>
+  <a href="#/list" data-p="list"><b>📚</b>Assignments</a>
+  <a href="#/settings" data-p="settings"><b>⚙️</b>Settings</a>
+</nav>
+<script>
+'use strict';
+// ================= state & API =================
+const LS = { get api() { return localStorage.getItem('api') || ''; }, get token() { return localStorage.getItem('token') || ''; } };
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+let pollTimer = null;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(msg, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+
+async function api(action, body = {}) {
+  if (!LS.api) throw new Error('not connected');
+  let res;
+  try {
+    res = await fetch(LS.api, { method: 'POST', redirect: 'follow', body: JSON.stringify(Object.assign({ token: LS.token, action }, body)) });
+  } catch (e) { throw new Error('Cannot reach the backend — check your internet connection'); }
+  const text = await res.text();
+  let j;
+  try { j = JSON.parse(text); } catch (e) { throw new Error('Backend answered with something unexpected (is the web app deployed with access "Anyone"?)'); }
+  if (j.auth === false) { localStorage.removeItem('token'); location.hash = '#/setup'; throw new Error('Wrong token'); }
+  if (!j.ok) throw new Error(j.error || 'error');
+  return j.data;
+}
+
+// ================= helpers =================
+const STATUS = { queued: '⏳ Queued', working: '⚙️ Working', waiting_laptop: '💻 Waiting for laptop', needs_answer: '❓ Needs my answer', done: '✅ Done', failed: '❌ Failed',
+  pending: 'pending', running: 'running', skipped: 'skipped', needs_login: '🔐 needs login' };
+const ICON = { reader: '📄', director: '🎬', researcher: '🔎', writer: '✍️', verifier: '🧮', qc: '🧐', tutor: '🎓', chrome: '🌐', '-': '📦' };
+const KIND = { ingest: 'Read the files', director: 'Director: plan', browser: 'Browser step (laptop)', research: 'Researcher', write: 'Writer: draft v', verify: 'Verifier: check numbers v',
+  qc: 'QC review v', tutor: 'Tutor: study notes', export: 'Export final files', notify: 'LINE notification' };
+const ACTIVE = ['queued', 'working', 'waiting_laptop', 'needs_answer'];
+const badge = (s) => `<span class="badge s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
+
+function due(deadline) {
+  if (!deadline) return '<span class="muted">no deadline</span>';
+  const ms = new Date(deadline).getTime() - Date.now();
+  if (isNaN(ms)) return esc(deadline);
+  const h = Math.abs(ms) / 3600000, d = Math.floor(h / 24), hh = Math.floor(h % 24), m = Math.floor((Math.abs(ms) / 60000) % 60);
+  const txt = d ? `${d}d ${hh}h` : hh ? `${hh}h ${m}m` : `${m}m`;
+  return ms < 0 ? `<span class="due soon">overdue ${txt}</span>` : `<span class="due ${h < 24 ? 'soon' : ''}">due in ${txt}</span>`;
+}
+function ago(ts) { if (!ts) return 'never'; const s = (Date.now() - ts) / 1000; return s < 60 ? Math.round(s) + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(ts).toLocaleString(); }
+function dur(a, b) { if (!a || !b) return ''; const s = (new Date(b) - new Date(a)) / 1000; return s < 60 ? Math.round(s) + 's' : Math.round(s / 60) + ' min'; }
+
+/** Minimal, safe Markdown → HTML (escapes everything first). */
+function md(src) {
+  const lines = String(src || '').replace(/\r/g, '').split('\n'); const out = []; let i = 0, list = null;
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { close(); const c = []; i++; while (i < lines.length && !/^```/.test(lines[i])) c.push(esc(lines[i++])); i++; out.push('<pre>' + c.join('\n') + '</pre>'); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '')) {
+      close(); const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      out.push('<table><tr>' + cells(rows[0]).map((c) => '<th>' + inline(c) + '</th>').join('') + '</tr>' + rows.slice(2).map((r) => '<tr>' + cells(r).map((c) => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</table>'); continue;
+    }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { close(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+    const ul = l.match(/^\s*[-*+]\s+(.*)/), ol = l.match(/^\s*\d+[.)]\s+(.*)/);
+    if (ul || ol) { const k = ul ? 'ul' : 'ol'; if (list !== k) { close(); out.push(`<${k}>`); list = k; } out.push('<li>' + inline((ul || ol)[1]) + '</li>'); i++; continue; }
+    close();
+    if (/^\s*>/.test(l)) { out.push('<blockquote>' + inline(l.replace(/^\s*>\s?/, '')) + '</blockquote>'); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (!l.trim()) { i++; continue; }
+    const p = [l]; i++;
+    while (i < lines.length && lines[i].trim() && !/^(#|```|\s*[-*+]\s|\s*\d+[.)]\s|\s*\||\s*>)/.test(lines[i])) p.push(lines[i++]);
+    out.push('<p>' + inline(p.join(' ')) + '</p>');
+  }
+  close(); return out.join('\n');
+}
+
+function setHeader(title, back) {
+  $('#title').textContent = title; $('#back').hidden = !back; $('#back').onclick = () => (location.hash = back || '#/list');
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', location.hash.startsWith('#/' + a.dataset.p)));
+}
+function loading() { app.innerHTML = '<div class="empty"><span class="spin"></span></div>'; }
+function errorBox(e) { app.innerHTML = `<div class="banner bad">⚠️ ${esc(e.message || e)}</div><button class="btn sec" onclick="route()">Try again</button>`; }
+
+// ================= router =================
+async function route() {
+  clearInterval(pollTimer); clearTimeout(pollTimer); pollTimer = null;
+  const h = location.hash || '#/list';
+  if (h.startsWith('#setup=')) return importSetup(h.slice(7));
+  if (!LS.api || !LS.token || h === '#/setup') return pageSetup();
+  $('#nav').hidden = false;
+  if (h.startsWith('#/new')) return pageNew();
+  if (h.startsWith('#/a/')) return pageDetail(h.slice(4));
+  if (h.startsWith('#/settings')) return pageSettings();
+  return pageList();
+}
+window.addEventListener('hashchange', route);
+
+// ================= setup =================
+function importSetup(b64) {
+  try { const c = JSON.parse(atob(decodeURIComponent(b64))); localStorage.setItem('api', c.api); localStorage.setItem('token', c.token); toast('Connected ✅'); }
+  catch (e) { toast('That setup link is broken'); }
+  history.replaceState(null, '', location.pathname + '#/list'); route();
+}
+function pageSetup() {
+  setHeader('Connect'); $('#nav').hidden = true;
+  app.innerHTML = `<div class="card"><h2>👋 Connect to your backend</h2>
+   <p class="small muted">Paste the Web App URL from Apps Script (Deploy → Manage deployments) and the APP TOKEN that <b>setup()</b> printed. They are stored only on this device.</p>
+   <label>Web App URL</label><input id="u" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(LS.api)}">
+   <label>App token</label><input id="t" type="password" placeholder="32 characters">
+   <button class="btn block" id="go">Connect</button></div>`;
+  $('#go').onclick = async () => {
+    localStorage.setItem('api', $('#u').value.trim()); localStorage.setItem('token', $('#t').value.trim());
+    try { await api('ping'); toast('Connected ✅'); location.hash = '#/list'; route(); } catch (e) { toast('❌ ' + e.message, 4000); }
+  };
+}
+
+// ================= NEW =================
+function pageNew() {
+  setHeader('New assignment');
+  const d = new Date(Date.now() + 3 * 86400000); d.setHours(23, 59, 0, 0);
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  app.innerHTML = `<form class="card" id="f">
+   <div class="row"><div><label>Course</label><input name="course" required placeholder="e.g. EE2102 Circuits"></div>
+   <div><label>Title (optional)</label><input name="title" placeholder="auto"></div></div>
+   <label>Deadline</label><input name="deadline" type="datetime-local" value="${local}">
+   <label>Instructions</label><textarea name="instructions" placeholder="Paste the assignment text, rubric, word count, anything the lecturer said…"></textarea>
+   <label>Files (PDF, DOCX, PPTX, photos of slides / handwritten problems)</label>
+   <input type="file" id="files" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.csv,.txt,.md,image/*">
+   <div class="files" id="flist"></div>
+   <div class="row"><div><label>Language</label><select name="language"><option value="auto">Auto-detect</option><option value="en">English</option><option value="zh">Chinese 中文</option><option value="id">Indonesian</option></select></div>
+   <div><label>Output type</label><select name="outputType"><option value="auto">Let the Director decide</option><option value="essay">Essay</option><option value="report">Report</option><option value="problem_set">Problem set</option><option value="code">Code</option><option value="lab_report">Lab report</option><option value="presentation_outline">Presentation outline</option></select></div></div>
+   <button class="btn block" id="send">🚀 Send to the study team</button>
+   <p class="tiny muted">Photos are shrunk before upload. Max 25 MB in total.</p></form>`;
+  const files = [];
+  const showFiles = () => { $('#flist').innerHTML = files.map((f, i) => `<div><span>📎 ${esc(f.name)}</span><span>${(f.size / 1024 / 1024).toFixed(2)} MB <a href="#" data-x="${i}">✕</a></span></div>`).join(''); };
+  $('#files').onchange = async (e) => {
+    for (const f of e.target.files) files.push(/^image\//.test(f.type) ? await shrinkImage(f) : f);
+    e.target.value = ''; showFiles();
+  };
+  $('#flist').onclick = (e) => { if (e.target.dataset.x) { e.preventDefault(); files.splice(+e.target.dataset.x, 1); showFiles(); } };
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    if (!fd.instructions.trim() && !files.length) return toast('Add instructions or at least one file');
+    const total = files.reduce((s, f) => s + f.size, 0);
+    if (total > 25 * 1024 * 1024) return toast('Files are too big (max 25 MB total)');
+    const btn = $('#send'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Uploading…';
+    try {
+      fd.files = await Promise.all(files.map(async (f) => ({ name: f.name, mime: f.type || 'application/octet-stream', size: f.size, base64: await toB64(f) })));
+      const a = await api('createAssignment', fd);
+      toast('Sent! The team starts within a minute.');
+      location.hash = '#/a/' + a.id;
+    } catch (err) { toast('❌ ' + err.message, 4000); btn.disabled = false; btn.textContent = '🚀 Send to the study team'; }
+  };
+}
+function toB64(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
+async function shrinkImage(file) {
+  try {
+    const img = await createImageBitmap(file); const max = 2000; const k = Math.min(1, max / Math.max(img.width, img.height));
+    if (k === 1 && file.size < 1.5e6) return file;
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) { return file; }
+}
+
+// ================= LIST =================
+async function pageList() {
+  setHeader('My assignments');
+  if (!app.querySelector('.item')) loading();
+  let list;
+  try { list = await api('listAssignments'); } catch (e) { return errorBox(e); }
+  if (!list.length) { app.innerHTML = '<div class="empty">📭<br>No assignments yet.<br><br><a class="btn" href="#/new">✏️ New assignment</a></div>'; return; }
+  const active = list.filter((a) => ACTIVE.includes(a.status)).length;
+  app.innerHTML = `<p class="small muted">${list.length} assignment(s) · ${active} active</p>` + list.map((a) => `
+   <a class="card item" href="#/a/${esc(a.id)}"><div class="top"><div><div class="t">${esc(a.title || '(planning…)')}</div>
+   <div class="small muted">${esc(a.course || '')}</div></div>${badge(a.status)}</div>
+   <div class="small" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px">
+   <span>${due(a.deadline)}</span><span class="muted">${[a.qcScore ? 'QC ' + esc(a.qcScore) + '/10' : '', a.current && ACTIVE.includes(a.status) ? (ICON[a.current.role] || '') + ' ' + esc(KIND[a.current.kind] ? KIND[a.current.kind].replace(/ v$/, '') : a.current.kind) : ''].filter(Boolean).join(' · ')}</span></div></a>`).join('');
+  if (active) pollTimer = setInterval(() => { if (location.hash.startsWith('#/list') || !location.hash) pageList(); }, 15000);
+}
+
+// ================= DETAIL =================
+let detailCache = { id: null, tab: 'final', texts: {} };
+async function pageDetail(id) {
+  setHeader('Assignment', '#/list');
+  if (detailCache.id !== id) { detailCache = { id, tab: 'final', texts: {} }; loading(); }
+  let d;
+  try { d = await api('getAssignment', { id }); } catch (e) { return errorBox(e); }
+  const a = d.assignment, steps = d.steps, outs = Object.fromEntries(d.outputs.map((o) => [o.name, o.id]));
+  setHeader(a.title || 'Assignment', '#/list');
+  const qcs = steps.filter((s) => s.kind === 'qc' && s.score);
+  const browser = steps.filter((s) => s.kind === 'browser');
+  let h = `<div class="card"><div class="item top" style="display:flex;justify-content:space-between"><div><div class="t" style="font-weight:700;font-size:17px">${esc(a.title || '(planning…)')}</div>
+    <div class="small muted">${esc(a.course)} · ${due(a.deadline)}</div></div>${badge(a.status)}</div>
+    <div class="small muted" style="margin-top:6px">${a.plan ? esc(a.plan.taskType.replace('_', ' ')) + ' · ' + esc(a.plan.requirements) + ' requirements · ' : ''}language: ${esc(a.plan ? a.plan.language : a.language)} · round ${esc(a.round || 0)}${a.qcScore ? ' · <b>QC ' + esc(a.qcScore) + '/10</b>' : ''}</div></div>`;
+
+  // --- action banners ---
+  if (a.status === 'needs_answer') h += `<div class="card"><h2>❓ The Director needs your answer</h2><ol>${(a.questions || []).map((q) => '<li>' + esc(q) + '</li>').join('')}</ol>
+     <textarea id="ans" placeholder="Answer all questions here…"></textarea><button class="btn block" id="sendAns">Answer questions</button>
+     <p class="tiny muted">You can also just reply to the LINE message.</p></div>`;
+  if (a.status === 'failed') h += `<div class="banner bad">❌ ${esc(a.error)}</div><div class="btns"><button class="btn" id="retry">🔁 Retry failed step</button></div>`;
+  const openB = browser.filter((s) => !['done', 'skipped'].includes(s.status));
+  if (openB.length) h += `<div class="card"><h2>🌐 Browser steps ${d.workerOnline ? '<span class="tiny"><span class="dot on-dot"></span>laptop online</span>' : '<span class="tiny"><span class="dot off-dot"></span>laptop offline</span>'}</h2>` +
+    openB.map((s) => `<div style="margin:8px 0"><b>${esc(s.subtask ? s.subtask.title : s.id)}</b> ${badge(s.status)}<div class="small muted">${esc(s.subtask && s.subtask.site || '')} — ${esc(s.subtask && s.subtask.goal || '')}</div>
+     ${s.status === 'needs_login' ? '<div class="banner warn small">🔐 Sign in to this site once in Chrome on your laptop, then tap “Run browser step now”.</div>' : ''}
+     ${s.status === 'pending' && !d.workerOnline ? '<div class="banner warn small">💻 Waiting for your laptop. Everything else keeps going. Turn on the laptop (worker), or skip: the writer will mark missing results.</div>' : ''}
+     <div class="btns"><button class="btn sm" data-run="${esc(s.id)}">▶️ Run browser step now</button><button class="btn sm ghost" data-skip="${esc(s.id)}">⏭ Skip browser step</button></div></div>`).join('') + '</div>';
+
+  // --- results ---
+  if (outs['final.md'] || outs['draft_v1.md']) {
+    const tabs = [['final', outs['final.md'] ? '📄 Final' : '📝 Latest draft'], ['notes', '🎓 Study notes'], ['check', '✅ Checklist'], ['plan', '🎬 Plan'], ['review', '🧐 Reviews'], ['verify', '🧮 Verify log']];
+    h += `<div class="card"><h2>Results</h2><div class="btns">${outs['final.docx'] ? `<button class="btn sm" data-dl="${outs['final.docx']}">⬇️ final.docx</button>` : ''}
+      ${outs['final.md'] ? `<button class="btn sm sec" data-dl="${outs['final.md']}">⬇️ final.md</button>` : ''}
+      ${outs['study_notes.md'] ? `<button class="btn sm sec" data-dl="${outs['study_notes.md']}">⬇️ study notes</button>` : ''}
+      <a class="btn sm ghost" href="${esc(a.folderUrl)}" target="_blank" rel="noopener">📁 Drive folder</a></div>
+      <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${detailCache.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="doc" class="md"><span class="spin"></span></div></div>`;
+  }
+  if (a.status === 'done') h += `<div class="card"><h2>✍️ Revise with my feedback</h2><textarea id="fb" placeholder="What should the team change? e.g. 'make the discussion longer, use APA instead of IEEE'"></textarea><button class="btn block" id="revise">Revise with my feedback</button></div>`;
+
+  // --- QC rounds ---
+  if (qcs.length) h += `<div class="card"><h2>🧐 Review rounds</h2><div class="score">${qcs.map((s) => `<div><i style="height:${s.score * 7}px;${s.approved ? '' : 'opacity:.5'}"></i>v${esc(s.round)}: <b>${esc(s.score)}</b>/10${s.approved ? ' ✅' : ''}<br><span class="tiny muted">${esc(s.model.split(':').slice(1).join(':'))}</span></div>`).join('')}</div></div>`;
+
+  // --- progress ---
+  h += `<div class="card"><h2>Progress</h2>${steps.map((s) => stepHtml(s)).join('')}</div>`;
+  h += `<div class="card"><details><summary>Model log (${d.logs.length} events)</summary><pre class="mono">${d.logs.map((l) => `${l.time.slice(11, 19)} ${l.role.padEnd(10)} ${l.event.padEnd(6)} ${l.model} ${l.tokensIn || l.tokensOut ? '[' + l.tokensIn + '→' + l.tokensOut + ' tok]' : ''} ${l.detail.slice(0, 120)}`).map(esc).join('\n')}</pre></details>
+   <details><summary>Instructions</summary><div class="small" style="white-space:pre-wrap">${esc(a.instructions)}</div>${a.answers ? '<h3>My answers</h3><div class="small" style="white-space:pre-wrap">' + esc(a.answers) + '</div>' : ''}</details></div>`;
+  const openDetails = [...app.querySelectorAll('details[open] summary')].map((x) => x.textContent);
+  app.innerHTML = h;
+  app.querySelectorAll('details summary').forEach((x) => { if (openDetails.includes(x.textContent)) x.parentElement.open = true; });
+  detailCache.status = a.status;
+  bindDetail(a, outs, steps);
+  if (ACTIVE.includes(a.status)) schedulePoll(id);
+}
+
+/** Refresh every 5 s — but never while you are typing (it would wipe your text). */
+function schedulePoll(id) {
+  pollTimer = setTimeout(() => {
+    if (location.hash !== '#/a/' + id) return;
+    const typing = [...app.querySelectorAll('textarea,input')].some((el) => el === document.activeElement || el.value.trim());
+    if (typing) return schedulePoll(id);
+    pageDetail(id);
+  }, 5000);
+}
+
+function stepHtml(s) {
+  const name = (KIND[s.kind] || s.kind) + (/ v$/.test(KIND[s.kind] || '') ? s.round : '');
+  let extra = '';
+  if (s.kind === 'qc' && s.issues && s.issues.length) extra += `<details><summary>QC issues (${s.issues.length})</summary><ul class="small">${s.issues.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul></details>`;
+  if (s.kind === 'verify' && s.mismatches && s.mismatches.length) extra += `<div class="small" style="color:var(--bad)">❌ ${s.mismatches.map((m) => esc(m.item + ': draft ' + m.draft + ' vs computed ' + m.computed)).join('<br>')}</div>`;
+  if (s.kind === 'browser') {
+    if (s.subtask) extra += `<div class="small muted">${esc(s.subtask.title)} · ${esc(s.subtask.site || '')}</div>`;
+    if (s.values && Object.keys(s.values).length) extra += `<div class="kv" style="margin-top:4px">${Object.entries(s.values).map(([k, v]) => `<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}</div>`;
+    const imgs = (s.files || []).filter((f) => /\.(png|jpe?g|gif)$/i.test(f.name));
+    if (imgs.length) extra += `<div class="shots">${imgs.map((f) => `<img data-img="${esc(f.id)}" alt="${esc(f.name)}">`).join('')}</div>`;
+    const other = (s.files || []).filter((f) => !/\.(png|jpe?g|gif)$/i.test(f.name));
+    if (other.length) extra += `<div class="btns">${other.map((f) => `<button class="btn sm ghost" data-dl="${esc(f.id)}">⬇️ ${esc(f.name)}</button>`).join('')}</div>`;
+  }
+  if (s.tried) extra += `<details><summary>Models tried</summary><pre class="mono">${esc(s.tried)}</pre></details>`;
+  if (s.error && s.status !== 'done') extra += `<div class="tiny" style="color:var(--bad)">${esc(s.error.split('\n')[0].slice(0, 220))}</div>`;
+  return `<div class="step ${s.status === 'running' ? 'running' : ''}"><div class="ic">${ICON[s.role] || '•'}</div><div class="b">
+   <div class="h"><span class="name">${esc(name)}</span>${badge(s.status)}</div>
+   ${s.model ? `<span class="model">${esc(s.model)}</span>` : ''} <span class="tiny muted">${esc(dur(s.startedAt, s.endedAt))}${s.tokens ? ' · ' + esc(s.tokens) + ' tok' : ''}${Number(s.attempts) ? ' · attempt ' + (Number(s.attempts) + 1) : ''}</span>
+   ${s.summary ? `<div class="small">${esc(s.summary)}</div>` : ''}${extra}</div></div>`;
+}
+
+function bindDetail(a, outs, steps) {
+  const id = a.id;
+  const act = async (fn, msg) => { try { await fn(); toast(msg); pageDetail(id); } catch (e) { toast('❌ ' + e.message, 4000); } };
+  const on = (sel, f) => { const el = $(sel); if (el) el.onclick = f; };
+  on('#sendAns', () => { const t = $('#ans').value.trim(); if (!t) return toast('Type your answer first'); act(() => api('answer', { id, text: t }), 'Thanks! The Director re-plans now.'); });
+  on('#retry', () => act(() => api('retry', { id }), 'Retrying…'));
+  on('#revise', () => { const t = $('#fb').value.trim(); if (!t) return toast('Type your feedback first'); act(() => api('revise', { id, feedback: t }), 'Another round started.'); });
+  app.querySelectorAll('[data-run]').forEach((b) => (b.onclick = () => act(async () => { const r = await api('browser', { id, stepId: b.dataset.run, op: 'run' }); if (!r.workerOnline) toast('Queued — it runs as soon as the laptop worker is online', 3500); }, 'Browser step queued')));
+  app.querySelectorAll('[data-skip]').forEach((b) => (b.onclick = () => act(() => api('browser', { id, stepId: b.dataset.skip, op: 'skip' }), 'Skipped — the writer continues')));
+  app.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => download(id, b.dataset.dl)));
+  app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { detailCache.tab = b.dataset.tab; app.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); showDoc(id, outs); }));
+  app.querySelectorAll('[data-img]').forEach(async (img) => {
+    try { const f = await getFileCached(id, img.dataset.img); img.src = 'data:' + f.mime + ';base64,' + f.base64; img.onclick = () => window.open(img.src); } catch (e) { img.alt = '⚠️'; }
+  });
+  if ($('#doc')) showDoc(id, outs);
+}
+
+const fileCache = {};
+async function getFileCached(id, fileId) { if (!fileCache[fileId]) fileCache[fileId] = await api('getFile', { id, fileId }); return fileCache[fileId]; }
+
+async function showDoc(id, outs) {
+  const draft = Object.keys(outs).filter((n) => /^draft_v\d+\.md$/.test(n)).sort((x, y) => parseInt(x.slice(7)) - parseInt(y.slice(7))).pop();
+  const map = { final: outs['final.md'] || outs[draft], notes: outs['study_notes.md'], check: outs['checklist.md'], plan: outs['plan.json'], review: outs['review_log.md'], verify: outs['verify_log.md'] };
+  const fid = map[detailCache.tab];
+  const el = $('#doc');
+  if (!fid) { el.innerHTML = '<p class="muted small">Not ready yet.</p>'; return; }
+  try {
+    const settled = !ACTIVE.includes(detailCache.status);   // finished work never changes → cache it
+    const f = settled ? await getFileCached(id, fid) : await api('getFile', { id, fileId: fid });
+    if (detailCache.tab === 'plan') {
+      const p = JSON.parse(f.text);
+      el.innerHTML = `<p>${esc(p.summary)}</p><h3>Requirements</h3><ul>${p.requirements.map((r) => `<li><b>${esc(r.id)}</b> ${esc(r.text)}</li>`).join('')}</ul>` +
+        `<div class="kv"><b>Type</b><span>${esc(p.taskType)}</span><b>Words</b><span>${p.wordCount ? esc((p.wordCount.min || 0) + '–' + (p.wordCount.max || '∞')) : '—'}</span><b>Format</b><span>${esc(p.format || '—')}</span></div>` +
+        `<h3>Subtasks</h3><ul>${p.subtasks.map((s) => `<li>${s.type === 'browser' ? '🌐' : '•'} <b>${esc(s.title)}</b> <span class="muted">(${esc(s.type)})</span></li>`).join('')}</ul>`;
+    } else el.innerHTML = md(f.text);
+  } catch (e) { el.innerHTML = '<p class="muted">⚠️ ' + esc(e.message) + '</p>'; }
+}
+
+async function download(id, fileId) {
+  toast('Downloading…');
+  try {
+    const f = await api('getFile', { id, fileId });
+    const blob = f.text != null ? new Blob([f.text], { type: (f.mime || 'text/plain') + ';charset=utf-8' })
+      : new Blob([Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))], { type: f.mime });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+
+// ================= SETTINGS =================
+let S = null;
+async function pageSettings() {
+  setHeader('Settings');
+  loading();
+  try { S = await api('getSettings'); } catch (e) { return errorBox(e); }
+  const st = S.settings;
+  if (!st['app.url']) st['app.url'] = location.origin + location.pathname;
+  const w = S.worker;
+  app.innerHTML = `
+  <div class="card"><h2>🔑 API keys (free providers)</h2><p class="tiny muted">Keys are saved in Apps Script <i>Script Properties</i> — never in code, and never shown again.</p>
+   ${S.providers.map((p) => `<div class="prov"><b>${esc(p.name)}</b><span style="flex:1" class="small">${p.hasKey ? '✅ <span class="mono">' + esc(p.masked) + '</span>' : '<span class="muted">— no key (skipped)</span>'}<br><span class="tiny muted">used today: ${esc(p.usedToday)}${p.limit >= 0 ? ' / ' + esc(p.limit) : ''}</span></span>
+   <button class="btn sm ghost" data-key="${esc(p.name)}">${p.hasKey ? 'Change' : 'Add'}</button>${p.hasKey ? `<button class="btn sm sec" data-models="${esc(p.name)}">List models</button>` : ''}</div>`).join('')}</div>
+
+  <div class="card"><h2>🤖 Roles and model chains</h2><p class="tiny muted">Tried top to bottom; on error / quota the next one is used. Use “List models” above to add real model ids.</p>
+   ${S.roles.map((r) => `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px" data-role="${esc(r.role)}">
+     <div style="display:flex;justify-content:space-between;align-items:center"><b>${ICON[r.role] || ''} ${esc(r.label)}</b>${r.tools ? `<span class="tiny muted">needs: ${esc(r.tools === 'code' ? 'Gemini code execution' : r.tools === 'search' ? 'Gemini Google Search (best)' : 'Gemini vision')}</span>` : ''}</div>
+     <ul class="chain">${r.chain.map((m, i) => chainItem(m, i, r.chain.length)).join('')}</ul>
+     <div class="row"><input placeholder="provider:model" data-add></div>
+     <div class="btns"><button class="btn sm sec" data-test="${esc(r.role)}">🧪 Test route</button><button class="btn sm ghost" data-reset="${esc(r.role)}">Reset chain</button></div>
+     <div data-testout></div>
+     <details><summary>System prompt</summary><textarea data-prompt style="min-height:180px" class="small">${esc(r.prompt)}</textarea><p class="tiny muted">Empty = default prompt.</p></details></div>`).join('')}
+   <button class="btn block" id="saveRoles">💾 Save chains + prompts</button></div>
+
+  <div class="card"><h2>💻 Chrome worker (laptop)</h2><p><span class="dot ${w.online ? 'on-dot' : 'off-dot'}"></span><b>${w.online ? 'Online' : 'Offline'}</b> <span class="small muted">· last seen ${esc(ago(w.lastSeen))}${w.info && w.info.host ? ' · ' + esc(w.info.host) + ' v' + esc(w.info.version) : ''}${w.info && w.info.busy ? ' · busy' : ''}</span></p>
+   <div class="row"><div><label>Job timeout (min)</label><input data-set="browser.jobTimeoutMinutes" value="${esc(st['browser.jobTimeoutMinutes'] || '20')}"></div><div><label>Auto-skip after (hours, 0 = never)</label><input data-set="browser.autoSkipHours" value="${esc(st['browser.autoSkipHours'])}"></div></div></div>
+
+  <div class="card"><h2>💬 LINE</h2>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" data-set="line.enabled" ${S.line.enabled ? 'checked' : ''}> Send LINE notifications</label>
+   <div class="kv" style="margin-top:8px"><b>Channel token</b><span>${S.line.hasToken ? '✅ saved' : '❌ missing'} <a href="#" data-key="line">${S.line.hasToken ? 'change' : 'add'}</a></span>
+   <b>Your LINE</b><span>${S.line.linked ? '✅ linked' : `❌ not linked — send <b class="mono">link ${esc(S.line.linkCode)}</b> to your bot`}</span>
+   <b>Webhook URL</b><span class="mono" style="word-break:break-all">${esc(S.line.webhookUrl)} <a href="#" id="copyHook">copy</a></span></div>
+   <div class="btns"><button class="btn sm sec" id="lineTest">Send test message</button></div></div>
+
+  <div class="card"><h2>⚙️ Options</h2>
+   <div class="row"><div><label>QC max rounds</label><input data-set="qc.maxRounds" value="${esc(st['qc.maxRounds'])}"></div><div><label>QC pass score</label><input data-set="qc.passScore" value="${esc(st['qc.passScore'])}"></div></div>
+   <div class="row"><div><label>Study notes language</label><select data-set="tutor.language">${[['same', 'Same as assignment'], ['id', 'Indonesian'], ['en', 'English'], ['zh', 'Chinese']].map(([v, l]) => `<option value="${v}" ${st['tutor.language'] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+   <div><label>OpenRouter max requests/day</label><input data-set="limit.openrouter" value="${esc(st['limit.openrouter'])}"></div></div>
+   <div class="row"><div><label>Claude API max/day (0 = off)</label><input data-set="limit.anthropic" value="${esc(st['limit.anthropic'])}"></div></div>
+   <label>This website's address (used in LINE links)</label><input data-set="app.url" value="${esc(st['app.url'])}">
+   <button class="btn block" id="saveOpts">💾 Save options</button></div>
+
+  <div class="card"><h2>📱 This device</h2><p class="small muted">Backend: <span class="mono" style="word-break:break-all">${esc(LS.api)}</span></p>
+   <div class="btns"><button class="btn sm sec" id="copySetup">Copy phone setup link</button><button class="btn sm danger" id="logout">Disconnect</button></div>
+   <p class="tiny muted">The setup link contains your token — only send it to yourself. AI Study Team v${esc(S.version)}</p></div>`;
+  bindSettings();
+}
+function chainItem(m, i, n) {
+  return `<li data-m="${esc(m)}"><span class="mono">${i + 1}. ${esc(m)}</span><button data-up ${i ? '' : 'disabled'}>↑</button><button data-down ${i < n - 1 ? '' : 'disabled'}>↓</button><button data-del>✕</button></li>`;
+}
+function readChain(box) { return [...box.querySelectorAll('.chain li')].map((li) => li.dataset.m); }
+function renderChain(box, list) { box.querySelector('.chain').innerHTML = list.map((m, i) => chainItem(m, i, list.length)).join(''); }
+
+function bindSettings() {
+  app.querySelectorAll('[data-role]').forEach((box) => {
+    box.querySelector('.chain').onclick = (e) => {
+      const li = e.target.closest('li'); if (!li || e.target.tagName !== 'BUTTON') return;
+      const list = readChain(box), i = list.indexOf(li.dataset.m);
+      if (e.target.hasAttribute('data-del')) list.splice(i, 1);
+      if (e.target.hasAttribute('data-up')) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      if (e.target.hasAttribute('data-down')) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+      renderChain(box, list);
+    };
+    box.querySelector('[data-add]').onkeydown = (e) => {
+      if (e.key !== 'Enter') return; const v = e.target.value.trim();
+      if (!/^\w+:.+/.test(v)) return toast('Format: provider:model');
+      renderChain(box, readChain(box).concat([v])); e.target.value = '';
+    };
+    box.querySelector('[data-reset]').onclick = () => renderChain(box, S.roles.find((r) => r.role === box.dataset.role).defaultChain);
+    box.querySelector('[data-test]').onclick = async (e) => {
+      const out = box.querySelector('[data-testout]'); out.innerHTML = '<p class="small"><span class="spin"></span> testing (save first if you changed the chain)…</p>';
+      try {
+        const r = await api('testRoute', { role: box.dataset.role });
+        out.innerHTML = `<div class="banner ${r.ok ? 'ok' : 'bad'} small">${r.ok ? '✅ answered by <b class="mono">' + esc(r.model) + '</b>' : '❌ ' + esc(r.error)}</div><pre class="mono">${esc((r.tried || []).join('\n'))}</pre>`;
+      } catch (err) { out.innerHTML = '<div class="banner bad small">' + esc(err.message) + '</div>'; }
+    };
+  });
+  $('#saveRoles').onclick = async () => {
+    const chains = {}, prompts = {};
+    app.querySelectorAll('[data-role]').forEach((box) => { chains[box.dataset.role] = readChain(box); prompts[box.dataset.role] = box.querySelector('[data-prompt]').value; });
+    try { S = await api('saveSettings', { chains, prompts }); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
+  };
+  const saveOpts = async () => {
+    const settings = {};
+    app.querySelectorAll('[data-set]').forEach((el) => { settings[el.dataset.set] = el.type === 'checkbox' ? String(el.checked) : el.value.trim(); });
+    try { await api('saveSettings', { settings }); toast('Saved ✅'); } catch (e) { toast('❌ ' + e.message, 4000); }
+  };
+  $('#saveOpts').onclick = saveOpts;
+  app.querySelectorAll('[data-key]').forEach((b) => (b.onclick = async (e) => {
+    e.preventDefault();
+    const name = b.dataset.key;
+    const v = prompt(name === 'line' ? 'Paste the LINE channel access token (long-lived). Empty = remove.' : `Paste your ${name} API key. Empty = remove.`);
+    if (v === null) return;
+    try { await api('setKey', { provider: name, value: v }); toast('Saved ✅'); pageSettings(); } catch (err) { toast('❌ ' + err.message, 4000); }
+  }));
+  app.querySelectorAll('[data-models]').forEach((b) => (b.onclick = () => showModels(b.dataset.models)));
+  $('#lineTest').onclick = async () => { try { const r = await api('lineTest'); toast(r === true ? 'Sent — check LINE 📱' : r, 4500); } catch (e) { toast('❌ ' + e.message, 4000); } };
+  $('#copyHook').onclick = (e) => { e.preventDefault(); navigator.clipboard.writeText(S.line.webhookUrl).then(() => toast('Copied')); };
+  $('#copySetup').onclick = () => { const link = location.origin + location.pathname + '#setup=' + encodeURIComponent(btoa(JSON.stringify({ api: LS.api, token: LS.token }))); navigator.clipboard.writeText(link).then(() => toast('Copied — open it on your phone')); };
+  $('#logout').onclick = () => { if (confirm('Disconnect this device?')) { localStorage.clear(); route(); } };
+}
+
+async function showModels(provider) {
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div><h2 style="margin-top:0">${esc(provider)} models</h2><p class="small"><span class="spin"></span> asking ${esc(provider)}…</p></div>`;
+  sh.onclick = (e) => { if (e.target === sh) sh.remove(); };
+  document.body.appendChild(sh);
+  const inner = sh.firstElementChild;
+  try {
+    const r = await api('listModels', { provider });
+    if (r.error) { inner.innerHTML = `<h2>${esc(provider)}</h2><div class="banner bad">${esc(r.error)}</div>`; return; }
+    inner.innerHTML = `<h2 style="margin-top:0">${esc(provider)} — ${r.models.length} models</h2><p class="tiny muted">Tap a model to add it to a role${provider === 'openrouter' ? ' (only free “:free” models shown)' : ''}.</p>
+      <div class="models">${r.models.map((m) => `<button data-id="${esc(m.id)}">${esc(m.id)}<br><span class="tiny muted">${esc(m.note || '')}</span></button>`).join('')}</div>`;
+    inner.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => {
+      inner.innerHTML = `<h2 style="margin-top:0">Add to which role?</h2><p class="mono small">${esc(b.dataset.id)}</p><div class="btns">${S.roles.map((r) => `<button class="btn sm sec" data-r="${esc(r.role)}">${ICON[r.role]} ${esc(r.label)}</button>`).join('')}</div>`;
+      inner.querySelectorAll('[data-r]').forEach((rb) => (rb.onclick = () => {
+        const box = app.querySelector(`[data-role="${rb.dataset.r}"]`);
+        renderChain(box, readChain(box).filter((x) => x !== b.dataset.id).concat([b.dataset.id]));
+        sh.remove(); toast('Added to ' + rb.dataset.r + ' — tap Save'); box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }));
+    }));
+  } catch (e) { inner.innerHTML = '<div class="banner bad">' + esc(e.message) + '</div>'; }
+}
+
+// ================= boot =================
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+route();
+</script>
+</body>
+</html>
