@@ -98,6 +98,10 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2px s
 .files div{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:2px dashed var(--soft)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px}.kv b{color:var(--muted);font-weight:800}
 .spin{display:inline-block;width:14px;height:14px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.hwchk{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--text);font-size:15px;font-weight:800}.hwchk input{width:22px;height:22px;min-height:0;accent-color:#C8261A;flex:none}
+.paper{white-space:pre-wrap;overflow-wrap:anywhere;background:#FFFEF8 repeating-linear-gradient(transparent 0 29px,#BFD3EA 29px 30px);border:2px solid #2B1B12;border-left:6px double #E8A0A0;border-radius:12px;padding:6px 14px 10px 18px;font:500 16px/30px "Rubik",system-ui,sans-serif;color:#1F2A44;margin:8px 0}
+.paper .ans{display:inline-block;font-weight:800;color:#2B1B12;background:#FFC21A;border:2px solid #2B1B12;border-radius:6px;padding:0 6px;line-height:24px}
+.paper .drw{font-style:normal;color:#17744B;font-weight:800}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -238,6 +242,7 @@ function pageNew() {
    <div class="files" id="flist"></div>
    <div class="row"><div><label>Language</label><select name="language"><option value="auto">Auto-detect</option><option value="en">English</option><option value="zh">Chinese 中文</option><option value="id">Indonesian</option></select></div>
    <div><label>Output type</label><select name="outputType"><option value="auto">Let the Director decide</option><option value="essay">Essay</option><option value="report">Report</option><option value="problem_set">Problem set</option><option value="code">Code</option><option value="lab_report">Lab report</option><option value="presentation_outline">Presentation outline</option></select></div></div>
+   <label class="hwchk"><input type="checkbox" name="handwritten" value="1"><span>✍️ Harus ditulis tangan<span class="tiny muted" style="display:block;font-weight:600">Kamu dapat lembar "yang harus ditulis", siap disalin ke kertas</span></span></label>
    <button class="btn block" id="send">🚀 Send to the study team</button>
    <p class="tiny muted">Photos are shrunk before upload. Max 25 MB in total.</p></form>`;
   const files = [];
@@ -250,6 +255,7 @@ function pageNew() {
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
+    if (fd.handwritten) { fd.instructions = (fd.instructions || '') + '\n\n[Handwritten submission required / harus ditulis tangan]'; delete fd.handwritten; }
     if (!fd.instructions.trim() && !files.length) return toast('Add instructions or at least one file');
     const total = files.reduce((s, f) => s + f.size, 0);
     if (total > 25 * 1024 * 1024) return toast('Files are too big (max 25 MB total)');
@@ -299,6 +305,7 @@ async function pageDetail(id) {
   try { d = await api('getAssignment', { id }); } catch (e) { return errorBox(e); }
   const a = d.assignment, steps = d.steps, outs = Object.fromEntries(d.outputs.map((o) => [o.name, o.id]));
   setHeader(a.title || 'Assignment', '#/list');
+  if (outs['tulis_tangan.md'] && !detailCache.hwShown) { detailCache.hwShown = true; detailCache.tab = 'hw'; }
   const qcs = steps.filter((s) => s.kind === 'qc' && s.score);
   const browser = steps.filter((s) => s.kind === 'browser');
   let h = `<div class="card"><div class="item top" style="display:flex;justify-content:space-between"><div><div class="t" style="font-weight:700;font-size:17px">${esc(a.title || '(planning…)')}</div>
@@ -319,8 +326,9 @@ async function pageDetail(id) {
 
   // --- results ---
   if (outs['final.md'] || outs['draft_v1.md']) {
-    const tabs = [['final', outs['final.md'] ? '📄 Final' : '📝 Latest draft'], ['notes', '🎓 Study notes'], ['check', '✅ Checklist'], ['plan', '🎬 Plan'], ['review', '🧐 Reviews'], ['verify', '🧮 Verify log']];
+    const tabs = [...(outs['tulis_tangan.md'] ? [['hw', '✍️ Tulis tangan']] : []), ['final', outs['final.md'] ? '📄 Final' : '📝 Latest draft'], ['notes', '🎓 Study notes'], ['check', '✅ Checklist'], ['plan', '🎬 Plan'], ['review', '🧐 Reviews'], ['verify', '🧮 Verify log']];
     h += `<div class="card"><h2>Results</h2><div class="btns">${outs['final.docx'] ? `<button class="btn sm" data-dl="${outs['final.docx']}">⬇️ final.docx</button>` : ''}
+      ${outs['tulis_tangan.md'] ? `<button class="btn sm" data-dl="${outs['tulis_tangan.md']}">⬇️ tulis tangan</button>` : ''}
       ${outs['final.md'] ? `<button class="btn sm sec" data-dl="${outs['final.md']}">⬇️ final.md</button>` : ''}
       ${outs['study_notes.md'] ? `<button class="btn sm sec" data-dl="${outs['study_notes.md']}">⬇️ study notes</button>` : ''}
       <a class="btn sm ghost" href="${esc(a.folderUrl)}" target="_blank" rel="noopener">📁 Drive folder</a></div>
@@ -396,7 +404,7 @@ async function getFileCached(id, fileId) { if (!fileCache[fileId]) fileCache[fil
 
 async function showDoc(id, outs) {
   const draft = Object.keys(outs).filter((n) => /^draft_v\d+\.md$/.test(n)).sort((x, y) => parseInt(x.slice(7)) - parseInt(y.slice(7))).pop();
-  const map = { final: outs['final.md'] || outs[draft], notes: outs['study_notes.md'], check: outs['checklist.md'], plan: outs['plan.json'], review: outs['review_log.md'], verify: outs['verify_log.md'] };
+  const map = { hw: outs['tulis_tangan.md'], final: outs['final.md'] || outs[draft], notes: outs['study_notes.md'], check: outs['checklist.md'], plan: outs['plan.json'], review: outs['review_log.md'], verify: outs['verify_log.md'] };
   const fid = map[detailCache.tab];
   const el = $('#doc');
   if (!fid) { el.innerHTML = '<p class="muted small">Not ready yet.</p>'; return; }
@@ -406,8 +414,11 @@ async function showDoc(id, outs) {
     if (detailCache.tab === 'plan') {
       const p = JSON.parse(f.text);
       el.innerHTML = `<p>${esc(p.summary)}</p><h3>Requirements</h3><ul>${p.requirements.map((r) => `<li><b>${esc(r.id)}</b> ${esc(r.text)}</li>`).join('')}</ul>` +
-        `<div class="kv"><b>Type</b><span>${esc(p.taskType)}</span><b>Words</b><span>${p.wordCount ? esc((p.wordCount.min || 0) + '–' + (p.wordCount.max || '∞')) : '—'}</span><b>Format</b><span>${esc(p.format || '—')}</span></div>` +
+        `<div class="kv"><b>Type</b><span>${esc(p.taskType)}</span><b>Words</b><span>${p.wordCount ? esc((p.wordCount.min || 0) + '–' + (p.wordCount.max || '∞')) : '—'}</span><b>Format</b><span>${esc(p.format || '—')}</span><b>Tulis tangan</b><span>${p.handwritten ? '✍️ ya' : 'tidak'}</span></div>` +
         `<h3>Subtasks</h3><ul>${p.subtasks.map((s) => `<li>${s.type === 'browser' ? '🌐' : '•'} <b>${esc(s.title)}</b> <span class="muted">(${esc(s.type)})</span></li>`).join('')}</ul>`;
+    } else if (detailCache.tab === 'hw') {
+      el.innerHTML = '<p class="small muted">Salin persis ke kertas. ▶ = jawaban akhir (beri kotak). [GAMBAR] = bagian yang kamu gambar sendiri.</p><div class="paper">' + esc(f.text).replace(/^(▶.*)$/gm, '<b class="ans">$1</b>').replace(/^(\[GAMBAR.*|\[DRAW.*|\[图.*)$/gm, '<i class="drw">$1</i>') + '</div><div class="btns"><button class="btn sm ghost" id="copyHw">📋 Salin teks</button></div>';
+      const cb = $('#copyHw'); if (cb) cb.onclick = () => navigator.clipboard.writeText(f.text).then(() => toast('Disalin'));
     } else el.innerHTML = md(f.text);
   } catch (e) { el.innerHTML = '<p class="muted">⚠️ ' + esc(e.message) + '</p>'; }
 }
