@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and opens instantly / offline.
 // The app shell is cached; the page itself is "network first" so updates arrive.
 // API calls (to script.google.com) are never cached.
-const CACHE = 'study-team-v11';
+const CACHE = 'study-team-v12';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
