@@ -152,8 +152,12 @@ function memoGet(k) {
   try { const v = localStorage.getItem('c:' + k); if (v) return (MEMO[k] = JSON.parse(v)); } catch (e) { /* ignore */ }
   return null;
 }
+// Settings hold secrets (LINE webhook URL, link code): keep them in memory only, never on the device.
+const MEMORY_ONLY = { settings: 1 };
+try { localStorage.removeItem('c:settings'); } catch (e) { /* ignore */ }
 function memoSet(k, d) {
   MEMO[k] = d;
+  if (MEMORY_ONLY[k]) return;
   try { localStorage.setItem('c:' + k, JSON.stringify(d)); }
   catch (e) { try { Object.keys(localStorage).filter((x) => x.startsWith('c:f:')).forEach((x) => localStorage.removeItem(x)); } catch (e2) { /* ignore */ } }
 }
